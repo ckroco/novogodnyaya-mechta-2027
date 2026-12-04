@@ -162,7 +162,14 @@ h1 {
 .btn-secondary { background: var(--surface); border-color: var(--border); color: var(--text); box-shadow: none; }
 .btn.btn-secondary:hover { background: #344d70; }
 
-#playfield { display: block; padding: 0; overflow: hidden; touch-action: none; }
+#playfield {
+  display: block;
+  width: min(100%, 960px);
+  margin-inline: auto;
+  padding: 0;
+  overflow: hidden;
+  touch-action: none;
+}
 #gameHint {
   margin: 0;
   padding: 6px 12px;
@@ -359,8 +366,25 @@ body:has(#playfield.storm) #timer .hud-val { animation: storm-clock 1s ease-in-o
   text-decoration: underline;
 }
 #wishForm .form-tools { display: flex; flex-wrap: wrap; justify-content: center; }
-#wishScreen.screen-keys { justify-content: flex-start; }
-#wishScreen.screen-keys .tree-area { display: none; }
+#wishScreen { overflow-anchor: none; }
+#wishForm { position: relative; }
+.wish-keyboard-slot {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 100%;
+  opacity: 0;
+  transition: grid-template-rows .26s ease, opacity .2s ease;
+}
+.wish-keyboard-slot > div { min-height: 0; overflow: clip; }
+#wishScreen.screen-keys .wish-keyboard-slot { grid-template-rows: 1fr; opacity: 1; }
+#wishForm:has(#wishSubmit:disabled) .wish-keyboard-slot { transition: none; }
+@media (min-width: 1260px) {
+  .wish-keyboard-slot {
+    position: absolute;
+    top: 0;
+    left: calc(100% + 24px);
+  }
+}
 .wish-keyboard {
   display: grid;
   gap: 4px;
@@ -479,6 +503,12 @@ body:has(#playfield.storm) #timer .hud-val { animation: storm-clock 1s ease-in-o
   font-size: 1.17rem;
 }
 .subtitle:empty { display: none; }
+#finalScreen .final-greeting {
+  margin: clamp(14px, 3vh, 26px) 0 0;
+  color: var(--gold);
+  font: 700 clamp(2rem, 6vw, 3.5rem)/1.12 Georgia, serif;
+  text-wrap: balance;
+}
 #toast {
   position: fixed;
   z-index: 100;
@@ -716,7 +746,11 @@ body:has(#playfield.storm) #timer .hud-val { animation: storm-clock 1s ease-in-o
       <button class="form-link" type="button" id="keyboardToggle" aria-expanded="false" aria-controls="wishKeyboard">Экранная клавиатура</button>
       <button class="form-link" type="button" id="restoreWish" hidden>Вернуть прошлое желание</button>
     </div>
-    <div class="wish-keyboard" id="wishKeyboard" role="group" aria-label="Русская экранная клавиатура" hidden></div>
+    <div class="wish-keyboard-slot">
+      <div>
+        <div class="wish-keyboard" id="wishKeyboard" role="group" aria-label="Русская экранная клавиатура" inert></div>
+      </div>
+    </div>
     <button class="btn" id="wishSubmit" type="button">Повесить на ёлку</button>
   </form>
 </div>
@@ -756,7 +790,7 @@ body:has(#playfield.storm) #timer .hud-val { animation: storm-clock 1s ease-in-o
     <button class="btn" onclick="restart()">Ещё раз</button>
     <button class="btn btn-secondary" onclick="shareResult()">Поделиться</button>
   </div>
-  <p class="small-note" style="margin-top: 10px; color: var(--gold);">С Новым 2027 годом! ✨</p>
+  <p class="final-greeting">С Новым 2027 годом! ✨</p>
 </div>
 
 <dialog class="share-dialog" id="shareDialog" aria-labelledby="shareTitle">
@@ -1214,16 +1248,17 @@ function catchItem(el, item) {
   updateHUD();
 
   const points = document.createElement('span');
+  const field = el.parentElement;
+  const fieldBox = field.getBoundingClientRect();
   const box = el.getBoundingClientRect();
   points.className = 'catch-points' + (isNegative ? ' negative' : '');
   points.setAttribute('aria-hidden', 'true');
   const delta = state.score - previousScore;
   points.textContent = (delta > 0 ? '+' : '') + delta;
-  points.style.left = box.left + box.width / 2 + 'px';
-  points.style.top = box.top + box.height / 2 + 'px';
+  points.style.left = box.left - fieldBox.left + box.width / 2 + 'px';
+  points.style.top = box.top - fieldBox.top + box.height / 2 + 'px';
 
   const hadFocus = document.activeElement === el;
-  const field = el.parentElement;
   el.replaceWith(points);
   if (hadFocus) field.focus({ preventScroll: true });
   setTimeout(() => points.remove(), 650);
@@ -1369,7 +1404,7 @@ function openWish(fromGame = false) {
     input.focus();
   };
   drawTreeStars(Math.min(Math.floor(state.score / 50), 20));
-  if (!wishKeyboard.hidden) toggleWishKeyboard(false);
+  if (!wishKeyboard.inert) toggleWishKeyboard(false);
   show('wishScreen');
 }
 
@@ -1419,7 +1454,7 @@ function sendWish() {
 
   const start = wishInput.getBoundingClientRect();
   wishInput.blur();
-  if (!wishKeyboard.hidden) toggleWishKeyboard(false);
+  if (!wishKeyboard.inert) toggleWishKeyboard(false);
   wishScreen.classList.remove('keyboard-open');
   wishScreen.scrollTop = 0;
 
@@ -1486,6 +1521,7 @@ visual?.addEventListener('scroll', fitWishForm);
 
 // ---------- ЭКРАННАЯ КЛАВИАТУРА ----------
 const wishKeyboard = document.getElementById('wishKeyboard');
+const wishKeyboardSlot = wishKeyboard.closest('.wish-keyboard-slot');
 const keyboardToggle = document.getElementById('keyboardToggle');
 const LETTER_ROWS = ['йцукенгшщзхъ', 'фывапролджэ', 'ячсмитьбюё'];
 const SYMBOL_ROWS = ['1234567890', '.,!?–:;«»', '()&@+%'];
@@ -1493,14 +1529,26 @@ let uppercase = false;
 let symbols = false;
 
 function toggleWishKeyboard(open) {
-  wishKeyboard.hidden = !open;
+  wishKeyboard.inert = !open;
   wishScreen.classList.toggle('screen-keys', open);
   keyboardToggle.setAttribute('aria-expanded', String(open));
   keyboardToggle.textContent = open ? 'Скрыть клавиатуру' : 'Экранная клавиатура';
   if (!open) return;
   if (document.activeElement === wishInput) wishInput.blur();
-  wishKeyboard.scrollIntoView({ block: 'nearest' });
+  if (motion.matches) requestAnimationFrame(keepWishKeyboardInView);
 }
+
+function keepWishKeyboardInView() {
+  if (wishKeyboard.inert) return;
+  const keyboardBottom = wishKeyboard.getBoundingClientRect().bottom;
+  if (keyboardBottom > wishScreen.getBoundingClientRect().bottom) {
+    wishKeyboard.scrollIntoView({ block: 'nearest', behavior: motion.matches ? 'instant' : 'smooth' });
+  }
+}
+
+wishKeyboardSlot.addEventListener('transitionend', event => {
+  if (event.propertyName === 'grid-template-rows') keepWishKeyboardInView();
+});
 
 function createWishKey(text, value = text, label = text) {
   const button = document.createElement('button');
@@ -1529,7 +1577,7 @@ function renderWishKeyboard() {
   wishKeyboard.replaceChildren(...rows, actions);
 }
 
-keyboardToggle.addEventListener('click', () => toggleWishKeyboard(wishKeyboard.hidden));
+keyboardToggle.addEventListener('click', () => toggleWishKeyboard(wishKeyboard.inert));
 wishKeyboard.addEventListener('click', event => {
   const key = event.target.closest('button')?.dataset.key;
   if (!key) return;
@@ -1626,6 +1674,7 @@ const shareDialog = document.getElementById('shareDialog');
 const shareText = document.getElementById('shareText');
 const shareStatus = document.getElementById('shareStatus');
 const sendResult = document.getElementById('sendResult');
+const PUBLIC_GAME_URL = 'https://ckroco.github.io/novogodnyaya-mechta-2027/';
 
 function shareResult() {
   const lines = ['🎄 Новогодняя мечта 2027'];
@@ -1635,7 +1684,7 @@ function shareResult() {
     if (state.gift.proff) lines.push(state.gift.proff);
   }
   if (state.easterFound) lines.push('Золотая звезда найдена!');
-  if (location.protocol === 'https:') lines.push(location.origin + location.pathname);
+  lines.push('', 'Играть: ' + PUBLIC_GAME_URL);
 
   shareText.value = lines.join('\n');
   shareStatus.hidden = true;
