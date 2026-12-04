@@ -11,3 +11,8 @@
 
 Желание и личный рекорд сохраняются в браузере, если в нём доступно локальное хранилище. Звук можно выключить на игровом экране.
 Ссылка на Игру "Новогодняя мечта 2027" https://ckroco.github.io/novogodnyaya-mechta-2027/ 
+<img width="637" height="920" alt="Screenshot_1" src="https://github.com/user-attachments/assets/a6a3bd60-6c53-481f-86fb-0b72ec6e9d8e" />
+<img width="752" height="916" alt="Screenshot_2-" src="https://github.com/user-attachments/assets/43dd3c3b-97d9-42f6-b086-516c70077027" />
+<img width="504" height="914" alt="Screenshot_3" src="https://github.com/user-attachments/assets/ca027859-bd72-4464-b464-2629d9218ca7" />
+
+
