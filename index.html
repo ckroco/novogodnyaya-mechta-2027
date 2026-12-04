@@ -163,6 +163,7 @@ h1 {
 .btn.btn-secondary:hover { background: #344d70; }
 
 #playfield {
+  --target-size: clamp(74px, 22vw, 86px);
   display: block;
   width: min(100%, 960px);
   margin-inline: auto;
@@ -264,7 +265,7 @@ body:has(#playfield.storm) #timer .hud-val { animation: storm-clock 1s ease-in-o
   left: 0;
   display: grid;
   place-items: center;
-  width: clamp(74px, 22vw, 86px);
+  width: var(--target-size);
   aspect-ratio: 1;
   padding: 0;
   color: #2861a8;
@@ -297,12 +298,12 @@ body:has(#playfield.storm) #timer .hud-val { animation: storm-clock 1s ease-in-o
   border-color: #a96b15;
   box-shadow: 0 0 24px #ffae31a0;
   left: 44%;
-  top: clamp(var(--star-floor), 50%, max(var(--star-floor), calc(100% - 92px)));
+  top: clamp(var(--star-floor), 50%, max(var(--star-floor), calc(100% - var(--target-size) - 8px)));
   animation: flyAround 3s ease-in-out both;
 }
 @keyframes flyAround {
   0%, 100% { left: 44%; }
-  32% { left: clamp(8px, 72%, calc(100% - 94px)); }
+  32% { left: clamp(8px, 72%, calc(100% - var(--target-size) - 8px)); }
   70% { left: 10%; }
 }
 .catch-points {
@@ -636,6 +637,43 @@ body:has(#playfield.storm) #timer .hud-val { animation: storm-clock 1s ease-in-o
   .actor { font-size: 2rem; }
   #finalTree { width: min(45%, 22dvh); }
 }
+.phone-layout { font-size: calc(112.5% * var(--phone-scale, 1)); }
+.phone-layout .screen { padding: clamp(46px, 6vh, 3.5rem) 4vw max(1.1rem, env(safe-area-inset-bottom)); }
+.phone-layout #playfield { --target-size: clamp(4.4rem, 24vw, 5.75rem); width: 100%; padding: 0; }
+.phone-layout .floating-item, .phone-layout .easter-star { font-size: clamp(2.4rem, 13.5vw, 3.45rem); }
+.phone-layout #hud { top: clamp(36px, 5.5vh, 2.6rem); inset-inline: 3vw; gap: .35rem; }
+.phone-layout .hud-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  width: min(100%, 23rem);
+  gap: .24rem;
+}
+.phone-layout .hud-card, .phone-layout .hud-exit, .phone-layout #soundToggle {
+  min-width: 0;
+  min-height: 2.45rem;
+  padding: .3rem .28rem;
+  border-radius: .75rem;
+}
+.phone-layout .hud-val { font-size: 1.4rem; }
+.phone-layout .hud-lbl, .phone-layout #progressNote { font-size: .73rem; }
+.phone-layout .hud-exit { font-size: .85rem; }
+.phone-layout .hud-tools { gap: .22rem .45rem; }
+.phone-layout #gameHint { font-size: .82rem; padding: .24rem .48rem; }
+.phone-layout #progressBarWrap { width: min(80vw, 19rem); height: .33rem; }
+.phone-layout .btn { min-height: 2.7rem; padding: .58rem .85rem; }
+.phone-layout .btn-row { margin-top: .9rem; gap: .45rem; }
+.phone-layout .cover-tree { width: min(61vw, 32dvh, 13rem); }
+.phone-layout #startScreen h1 { font-size: clamp(1.9rem, 8.5vw, 2.65rem); }
+.phone-layout .tree-area { width: min(59vw, 28dvh, 13rem); }
+.phone-layout #wishForm { width: min(100%, 23rem); }
+.phone-layout .wish-input, .phone-layout .form-link { min-height: 2.5rem; }
+.phone-layout .wish-keyboard-slot { position: static; }
+.phone-layout .wish-keyboard button { min-height: 2.1rem; }
+.phone-layout .gift-card { width: min(100%, 23rem); padding: .9rem .8rem; }
+.phone-layout .share-dialog { width: min(94vw, 24rem); padding: .9rem; }
+.phone-layout #finalScene { width: min(100%, 22rem); max-width: none; height: clamp(7rem, 23dvh, 11rem); }
+.phone-layout #finalTree { width: min(48%, 21dvh, 10rem); }
+.phone-layout #finalScreen .final-greeting { font-size: clamp(1.75rem, 7vw, 2.3rem); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   body.miss-flash::before { animation: none; opacity: 0; }
@@ -846,6 +884,23 @@ const state = {
 const canvas = document.getElementById('snow');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const touchScreen = matchMedia('(pointer: coarse)');
+const phonePortrait = matchMedia('(orientation: portrait) and (any-pointer: coarse)');
+
+function syncPhoneLayout() {
+  const root = document.documentElement;
+  const layoutWidth = root.clientWidth;
+  const mobile = phonePortrait.matches || (layoutWidth <= 600 && window.innerHeight > layoutWidth);
+  const deviceWidth = Math.min(screen.width, screen.height);
+  const referenceWidth = deviceWidth >= 280 && deviceWidth <= 600 ? deviceWidth : 430;
+  // Some embedded Android browsers use a desktop CSS viewport even on a phone.
+  const scale = mobile && layoutWidth > Math.max(600, referenceWidth * 1.25)
+    ? layoutWidth / referenceWidth : 1;
+  root.classList.toggle('phone-layout', mobile);
+  root.style.setProperty('--phone-scale', scale);
+}
+syncPhoneLayout();
+window.addEventListener('resize', syncPhoneLayout);
+phonePortrait.addEventListener('change', syncPhoneLayout);
 const startHint = document.getElementById('startHint');
 const gameHint = document.getElementById('gameHint');
 const progressBar = document.getElementById('progressBar');
